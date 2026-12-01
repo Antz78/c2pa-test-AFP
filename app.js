@@ -2008,12 +2008,13 @@ async function analyzeAll() {
 const LABEL = { loading: 'À analyser', ok: 'Vérifiée', warn: 'À vérifier ⚠', bad: 'Échec ✕', none: 'Sans C2PA', error: 'Analyse indisponible' };
 
 
-const PRESENTATIONS = ['info','afp','direct','banner','status','corner','glow','seal','drawer','shield','origin-distinguo','cr-official','delayed','tap','caption','shield-delayed','origin-caption'];
+const PRESENTATIONS = ['info','afp','direct','banner','status','corner','glow','seal','drawer','shield','origin-distinguo','cr-official','delayed','tap','caption','shield-delayed','origin-caption','origin-caption-cr'];
 const modeSelect = document.querySelector('#presentation-mode');
 const EXTRA_PRESENTATION_OPTIONS = [
   { value: 'origin-distinguo', fr: 'Distinguo IA / réel / composé', en: 'AI / real / composite distinction' },
   { value: 'cr-official', fr: 'CR officiel', en: 'Official CR' },
-  { value: 'origin-caption', fr: 'Légende', en: 'Caption' }
+  { value: 'origin-caption', fr: 'Légende gauche', en: 'Left caption' },
+  { value: 'origin-caption-cr', fr: 'Légende Gauche + CR', en: 'Left caption + CR' }
 ];
 function ensurePresentationOptions() {
   if (!modeSelect) return;
@@ -2133,8 +2134,7 @@ originBadgeStyle.textContent = `
   #grid .demo-overlay.mode-cr-official svg,
   #lightbox #cr-badge.mode-cr-official svg {
     display:block!important;width:31px!important;height:31px!important;
-    fill:none!important;stroke:currentColor!important;stroke-width:1.85!important;
-    stroke-linejoin:round!important;stroke-linecap:round!important;
+    fill:none!important;stroke:none!important;
   }
   #grid .demo-overlay.mode-cr-official::before,
   #grid .demo-overlay.mode-cr-official::after,
@@ -2620,16 +2620,35 @@ function appendOriginBadge(target, photo, state) {
   }
 }
 
+/* Tracés vectoriels du SVG CR Content Credentials Icon fourni.
+   Seul le viewBox est resserré pour retirer les marges du plan de travail. */
+const CR_DROP_PATH='M617.82,297.41v196.84H420.99c-108.77,0-196.84-88.07-196.84-196.84s88.07-196.84,196.84-196.84 S617.82,188.64,617.82,297.41z M182.97,297.41c0-131.38,106.63-238.01,238.01-238.01S659,166.03,659,297.41v238.01H420.99 C289.6,535.42,182.97,428.79,182.97,297.41z';
+const CR_LETTERS_PATH='M277.7,306.93c0,49.03,33.08,90.45,85.68,90.45c43.32,0,72.59-28.56,79.73-65.93 h-42.84c-5.47,17.14-19.28,27.61-36.89,27.61c-26.66,0-44.03-20.95-44.03-52.12s17.38-52.12,44.03-52.12 c17.14,0,30.7,9.76,36.42,25.94h43.08c-7.62-36.42-36.65-64.26-79.5-64.26C310.55,216.49,277.7,257.9,277.7,306.93z M500.48,221.25h-40.46v171.61h42.13v-89.49c0-16.9,4.76-27.85,12.85-34.75c7.14-6.43,16.42-9.76,31.66-9.76h10.71V219.1H546.9 c-22.14,0-36.89,8.09-46.41,20.47v-18.57V221.25z';
+const CR_WHITE_PATH='M207.73,297.41c0-117.82,95.44-213.26,213.26-213.26c117.82,0,213.26,95.44,213.26,213.26v213.26H420.99 C303.17,510.67,207.73,415.23,207.73,297.41z';
 function appendOfficialCr(target) {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns,'svg');
-  svg.setAttribute('viewBox','0 0 24 24');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','182.97 59.4 476.03 476.03');
   svg.setAttribute('aria-hidden','true');
-  // CR filaire, sans rectangle, fond ni pastille circulaire supplémentaire.
-  // Le C dessine un contour ouvert autour du R, proche de l'esprit du pictogramme CR.
-  svg.innerHTML = '<path d="M18.6 6.2a8.9 8.9 0 1 0 0 11.6"/><path d="M9 8.5v7 M9 8.5h3.3a2.1 2.1 0 0 1 0 4.2H9 M11.4 12.7l2.6 2.8"/>';
+  svg.innerHTML = '<path fill="#FFFFFF" stroke="none" d="'+CR_WHITE_PATH+'"/><path fill="#141414" stroke="none" fill-rule="evenodd" d="'+CR_DROP_PATH+' '+CR_LETTERS_PATH+'"/>';
   target.append(svg);
   target.title = 'Content Credentials (CR)';
+}
+function isOriginCaptionMode(mode){
+  return mode==='origin-caption'||mode==='origin-caption-cr';
+}
+function renderCrOriginIcon(svg,kind){
+  svg.setAttribute('viewBox','182.97 59.4 476.03 476.03');
+  const outline='<path fill="currentColor" stroke="none" fill-rule="evenodd" d="'+CR_DROP_PATH+'"/>';
+  let symbol;
+  if(kind==='capture'){
+    symbol='<g transform="translate(270 150) scale(12.6)" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 7.5h3.1l1.9-2.8h4.8l1.9 2.8h3.1a2.8 2.8 0 0 1 2.8 2.8v7.9a2.8 2.8 0 0 1-2.8 2.8H4.6a2.8 2.8 0 0 1-2.8-2.8v-7.9a2.8 2.8 0 0 1 2.8-2.8Z"/><circle cx="12" cy="14" r="4"/><path d="M18.7 10.7h.5"/></g>';
+  }else if(kind==='ai'||kind==='composite'){
+    const star='M0-10C1.4-3.5 3.5-1.4 10 0 3.5 1.4 1.4 3.5 0 10-1.4 3.5-3.5 1.4-10 0-3.5-1.4-1.4-3.5 0-10Z';
+    symbol='<g fill="currentColor" stroke="none"><path transform="translate(420 303) scale(9.8)" d="'+star+'"/><path transform="translate(510 211) scale(4.5)" d="'+star+'"/><path transform="translate(332 394) scale(3.9)" d="'+star+'"/></g>';
+  }else{
+    symbol='<g transform="translate(270 150) scale(12.6)" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M8 9a4 4 0 1 1 6 3.5c-1.5 1-2 2-2 3.5"/><path d="M12 19h.01"/></g>';
+  }
+  svg.innerHTML=outline+symbol;
 }
 // Affichage initial : Distinguo ; l'utilisateur peut ensuite choisir un autre mode.
 let selectedMode = 'origin-distinguo';
@@ -2719,7 +2738,7 @@ function addBadgeContent(target, mode, state, photo = null) {
   target.dataset.c2paStatus = state;
   target.replaceChildren();
   target.classList.add('mode-' + mode, originStatusLevel(state), 'state-' + originStatusLevel(state));
-  if (mode === 'direct' || mode === 'origin-caption') return;
+  if (mode === 'direct' || isOriginCaptionMode(mode)) return;
   if (mode === 'origin-distinguo') {
     appendOriginBadge(target, photo, state);
   } else if (mode === 'cr-official') {
@@ -2855,7 +2874,8 @@ function makeProvenanceCard(photo) {
 /* Légende : classification d'origine existante, sans modifier la validation C2PA. */
 const legendStyle=document.createElement('style');
 legendStyle.textContent=`
-  #grid .demo-overlay.mode-origin-caption,#lightbox #cr-badge.mode-origin-caption{display:none!important}
+  #grid .demo-overlay.mode-origin-caption,#lightbox #cr-badge.mode-origin-caption,
+  #grid .demo-overlay.mode-origin-caption-cr,#lightbox #cr-badge.mode-origin-caption-cr{display:none!important}
   #grid .caption-source.origin-caption:not([hidden]),#lightbox .lb-caption-source.origin-caption:not([hidden]){
     display:flex!important;align-items:center;justify-content:flex-start;gap:4px;
     background:transparent!important;border:0!important;border-radius:0!important;
@@ -2865,6 +2885,9 @@ legendStyle.textContent=`
   #grid .caption-source.origin-caption svg,#lightbox .origin-caption svg{
     flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;
     stroke-linecap:round;stroke-linejoin:round;
+  }
+  #grid .caption-source.origin-caption.legend-cr svg,#lightbox .lb-caption-source.origin-caption.legend-cr svg{
+    width:19px;height:19px;fill:none;stroke:none;
   }
   .origin-caption .legend-word{display:inline-flex;align-items:baseline;gap:2px;white-space:nowrap}
   .origin-caption .legend-cam{font-weight:600;letter-spacing:.01em}
@@ -2881,6 +2904,8 @@ function renderOriginCaption(el,photo) {
   const kind=['loading','none','error'].includes(photo.state)?'unknown':detail.kind;
   const isAi=kind==='ai'||kind==='composite';
   el.classList.add('origin-caption');
+  const useCr=presentationFor(photo)==='origin-caption-cr';
+  el.classList.toggle('legend-cr',useCr);
   el.classList.toggle('legend-ai',isAi);
   el.classList.toggle('legend-unknown',kind==='unknown');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -2898,25 +2923,26 @@ function renderOriginCaption(el,photo) {
     svg.innerHTML='<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.7 2.5c-1.3.8-1.7 1.5-1.7 2.5 M12 17h.01"/>';
     word.textContent=photo.state==='loading'?'…':'?';
   }
+  if(useCr)renderCrOriginIcon(svg,kind);
   const description=photo.state==='loading'?tr('Analyse en cours'):originTitle(kind);
   el.setAttribute('aria-label',description+' — '+tr('Voir les informations C2PA'));
   el.replaceChildren(svg,word);
 }
 function clearOriginCaption(el){
-  el.classList.remove('origin-caption','legend-ai','legend-unknown');
+  el.classList.remove('origin-caption','legend-ai','legend-unknown','legend-cr');
   el.removeAttribute('aria-label');
 }
 function updateLargeCaption(photo){
   const el=document.querySelector('#lb-caption-source');
   if(!el)return;
   const mode=presentationFor(photo);
-  el.hidden=mode!=='caption'&&mode!=='origin-caption';
-  if(mode==='origin-caption')renderOriginCaption(el,photo);
+  el.hidden=mode!=='caption'&&!isOriginCaptionMode(mode);
+  if(isOriginCaptionMode(mode))renderOriginCaption(el,photo);
   else{clearOriginCaption(el);el.textContent=tr('Source : ')+sourceLabel(photo)+'  ›';}
 }
 function updateCaption(card,photo) {
   const el=card.querySelector('.caption-source');if(!el)return;
-  el.hidden=presentationFor(photo)!=='origin-caption';
+  el.hidden=!isOriginCaptionMode(presentationFor(photo));
   if(!el.hidden)renderOriginCaption(el,photo);
   else{clearOriginCaption(el);el.textContent=tr('Source : ')+sourceLabel(photo)+'  ›';}
 }
@@ -3454,7 +3480,7 @@ function openLightbox(idx) {
   lbPhoto.alt = photo.name.split('/').pop();
   crBadge.className = `cr ${photo.state}`;
   const mode=presentationFor(photo);
-  lightbox.classList.toggle('caption-layout',mode==='caption'||mode==='origin-caption');
+  lightbox.classList.toggle('caption-layout',mode==='caption'||isOriginCaptionMode(mode));
   updateLargeCaption(photo);
   closeBottomSheet();
   hideTapReveal();
@@ -5565,7 +5591,7 @@ window.addEventListener('resize',syncLargeCaptionWidth);
 document.querySelector('#lb-caption-source').addEventListener('click',()=>{
   if(currentIdx<0)return;
   const photo=photos[currentIdx];
-  if(presentationFor(photo)==='origin-caption'&&!sidePanel.hidden&&sidePhoto===photo){
+  if(isOriginCaptionMode(presentationFor(photo))&&!sidePanel.hidden&&sidePhoto===photo){
     closeSidePanel();
   }else{
     openSidePanel(photo);

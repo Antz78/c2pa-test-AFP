@@ -2868,7 +2868,7 @@ legendStyle.textContent=`
   }
   .origin-caption .legend-word{display:inline-flex;align-items:baseline;gap:2px;white-space:nowrap}
   .origin-caption .legend-cam{font-weight:600;letter-spacing:.01em}
-  .origin-caption .legend-shot{color:#ff6969;font-weight:400}
+  .origin-caption .legend-shot{color:inherit;font-weight:400}
   .origin-caption.legend-ai{color:#b594ff!important}
   .origin-caption.legend-unknown{color:#aab4c2!important}
   .origin-caption:hover .legend-word,.origin-caption:focus-visible .legend-word{text-decoration:underline}
@@ -3444,7 +3444,7 @@ function validationText(v) { return typeof v === 'string' ? v : firstValue(v?.co
 
 function openLightbox(idx) {
   // Quand le lecteur navigue dans la galerie, garder le panneau déjà ouvert.
-  // Seule sa croix (ou la fermeture de la lightbox) doit le masquer.
+  // La croix, la légende active ou la fermeture de la lightbox peuvent le masquer.
   const keepCredentialsPanel = lightbox.open && !sidePanel.hidden;
   hideColorHelp();
   currentIdx = idx;
@@ -5348,7 +5348,13 @@ function openSidePanel(photo) {
   refreshSidePanel(photo);
   // Si l'analyse est encore en cours, le panneau sera rafraîchi à sa fin.
 }
-document.querySelector('#side-close').addEventListener('click', () => { sidePanel.hidden = true; sidePhoto = null; sidePanel.classList.remove('direct-visible'); lightbox.classList.remove('direct-layout', 'afp-panel-open'); });
+function closeSidePanel() {
+  sidePanel.hidden = true;
+  sidePhoto = null;
+  sidePanel.classList.remove('direct-visible');
+  lightbox.classList.remove('direct-layout', 'afp-panel-open');
+}
+document.querySelector('#side-close').addEventListener('click', closeSidePanel);
 
 crBadge.addEventListener('click', () => {
   if (currentIdx < 0) return;
@@ -5557,7 +5563,13 @@ function syncLargeCaptionWidth() {
 lbPhoto.addEventListener('load',syncLargeCaptionWidth);
 window.addEventListener('resize',syncLargeCaptionWidth);
 document.querySelector('#lb-caption-source').addEventListener('click',()=>{
-  if(currentIdx>=0)openSidePanel(photos[currentIdx]);
+  if(currentIdx<0)return;
+  const photo=photos[currentIdx];
+  if(presentationFor(photo)==='origin-caption'&&!sidePanel.hidden&&sidePhoto===photo){
+    closeSidePanel();
+  }else{
+    openSidePanel(photo);
+  }
 });
 
 /* Mode révélation : un bandeau SUR la photo, pas un volet sortant du bas. */

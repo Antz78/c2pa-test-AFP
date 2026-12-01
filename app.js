@@ -472,8 +472,7 @@ function changeLanguage(next) {
   }
   if (currentIdx >= 0 && photos[currentIdx]) {
     const photo = photos[currentIdx];
-    const captionBtn = document.querySelector('#lb-caption-source');
-    if (captionBtn && !captionBtn.hidden) captionBtn.textContent = tr('Source : ') + sourceLabel(photo) + '  ›';
+    updateLargeCaption(photo);
     if (!tapReveal.hidden) document.querySelector('#tap-reveal-summary').textContent = tr('Source : ') + sourceLabel(photo) + ' · ' + statusLabel(photo.state);
     // Uniquement du rendu : ne pas appeler openLightbox() / analyze().
     fillDetails(photo);
@@ -1371,6 +1370,7 @@ function afpRefreshPhoto(photo) {
     crBadge.className=`cr ${photo.state}`;
     addBadgeContent(crBadge,presentationFor(photo),photo.state,photo);
     if (['delayed','shield-delayed','origin-distinguo'].includes(presentationFor(photo)) && delayedRevealReady) crBadge.classList.add('delayed-visible');
+    updateLargeCaption(photo);
     if (credentials.open) fillDetails(photo);
     if (!bottomSheet.hidden && bottomPhoto===photo) refreshBottomSheet(photo);
   }
@@ -2008,11 +2008,12 @@ async function analyzeAll() {
 const LABEL = { loading: 'À analyser', ok: 'Vérifiée', warn: 'À vérifier ⚠', bad: 'Échec ✕', none: 'Sans C2PA', error: 'Analyse indisponible' };
 
 
-const PRESENTATIONS = ['info','afp','direct','banner','status','corner','glow','seal','drawer','shield','origin-distinguo','cr-official','delayed','tap','caption','shield-delayed'];
+const PRESENTATIONS = ['info','afp','direct','banner','status','corner','glow','seal','drawer','shield','origin-distinguo','cr-official','delayed','tap','caption','shield-delayed','origin-caption'];
 const modeSelect = document.querySelector('#presentation-mode');
 const EXTRA_PRESENTATION_OPTIONS = [
   { value: 'origin-distinguo', fr: 'Distinguo IA / réel / composé', en: 'AI / real / composite distinction' },
-  { value: 'cr-official', fr: 'CR officiel', en: 'Official CR' }
+  { value: 'cr-official', fr: 'CR officiel', en: 'Official CR' },
+  { value: 'origin-caption', fr: 'Légende', en: 'Caption' }
 ];
 function ensurePresentationOptions() {
   if (!modeSelect) return;
@@ -2718,7 +2719,7 @@ function addBadgeContent(target, mode, state, photo = null) {
   target.dataset.c2paStatus = state;
   target.replaceChildren();
   target.classList.add('mode-' + mode, originStatusLevel(state), 'state-' + originStatusLevel(state));
-  if (mode === 'direct') return;
+  if (mode === 'direct' || mode === 'origin-caption') return;
   if (mode === 'origin-distinguo') {
     appendOriginBadge(target, photo, state);
   } else if (mode === 'cr-official') {
@@ -2851,10 +2852,74 @@ function makeProvenanceCard(photo) {
   x.fillText((statusLabel(photo.state) || tr('Provenance')).slice(0, 20), 792 * s, 330 * s);
   return c;
 }
+/* Légende : classification d'origine existante, sans modifier la validation C2PA. */
+const legendStyle=document.createElement('style');
+legendStyle.textContent=`
+  #grid .demo-overlay.mode-origin-caption,#lightbox #cr-badge.mode-origin-caption{display:none!important}
+  #grid .caption-source.origin-caption:not([hidden]),#lightbox .lb-caption-source.origin-caption:not([hidden]){
+    display:flex!important;align-items:center;justify-content:flex-start;gap:4px;
+    background:transparent!important;border:0!important;border-radius:0!important;
+    color:inherit;text-align:left;font:inherit;font-size:13px!important;
+    padding:6px 10px!important;line-height:1.2;min-height:30px;cursor:pointer;
+  }
+  #grid .caption-source.origin-caption svg,#lightbox .origin-caption svg{
+    flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;
+    stroke-linecap:round;stroke-linejoin:round;
+  }
+  .origin-caption .legend-word{display:inline-flex;align-items:baseline;gap:2px;white-space:nowrap}
+  .origin-caption .legend-cam{font-weight:600;letter-spacing:.01em}
+  .origin-caption .legend-shot{color:#ff6969;font-weight:400}
+  .origin-caption.legend-ai{color:#b594ff!important}
+  .origin-caption.legend-unknown{color:#aab4c2!important}
+  .origin-caption:hover .legend-word,.origin-caption:focus-visible .legend-word{text-decoration:underline}
+  .origin-caption:focus-visible{outline:2px solid #78a7ff;outline-offset:-2px}
+  #lightbox .lb-caption-source.origin-caption:not([hidden]){width:100%!important}
+`;
+document.head.append(legendStyle);
+function renderOriginCaption(el,photo) {
+  const detail=c2paSourceDetails(photo);
+  const kind=['loading','none','error'].includes(photo.state)?'unknown':detail.kind;
+  const isAi=kind==='ai'||kind==='composite';
+  el.classList.add('origin-caption');
+  el.classList.toggle('legend-ai',isAi);
+  el.classList.toggle('legend-unknown',kind==='unknown');
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  const word=document.createElement('span');word.className='legend-word';
+  if(kind==='capture'){
+    svg.innerHTML='<path d="M5 8h3l2-3h4l2 3h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="14" r="3.3"/>';
+    const cam=document.createElement('span');cam.className='legend-cam';cam.textContent='CAM';
+    const shot=document.createElement('span');shot.className='legend-shot';shot.textContent='Shot';
+    word.append(cam,shot);
+  }else if(isAi){
+    svg.innerHTML='<path d="M10 3c0 5-2 7-7 7 5 0 7 2 7 7 0-5 2-7 7-7-5 0-7-2-7-7Z M19 2v6 M16 5h6 M19 15v6 M16 18h6"/>';
+    word.textContent='AI';
+  }else{
+    svg.innerHTML='<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.7 2.5c-1.3.8-1.7 1.5-1.7 2.5 M12 17h.01"/>';
+    word.textContent=photo.state==='loading'?'…':'?';
+  }
+  const description=photo.state==='loading'?tr('Analyse en cours'):originTitle(kind);
+  el.setAttribute('aria-label',description+' — '+tr('Voir les informations C2PA'));
+  el.replaceChildren(svg,word);
+}
+function clearOriginCaption(el){
+  el.classList.remove('origin-caption','legend-ai','legend-unknown');
+  el.removeAttribute('aria-label');
+}
+function updateLargeCaption(photo){
+  const el=document.querySelector('#lb-caption-source');
+  if(!el)return;
+  const mode=presentationFor(photo);
+  el.hidden=mode!=='caption'&&mode!=='origin-caption';
+  if(mode==='origin-caption')renderOriginCaption(el,photo);
+  else{clearOriginCaption(el);el.textContent=tr('Source : ')+sourceLabel(photo)+'  ›';}
+}
 function updateCaption(card,photo) {
   const el=card.querySelector('.caption-source');if(!el)return;
-  el.hidden=true;
-  el.textContent=tr('Source : ')+sourceLabel(photo)+'  ›';
+  el.hidden=presentationFor(photo)!=='origin-caption';
+  if(!el.hidden)renderOriginCaption(el,photo);
+  else{clearOriginCaption(el);el.textContent=tr('Source : ')+sourceLabel(photo)+'  ›';}
 }
 let delayedTimer=0;
 let delayedRevealReady=false;
@@ -2934,7 +2999,7 @@ function cardEl(photo) {
   const source=document.createElement('button');source.type='button';
   source.className='caption-source';source.hidden=true;
   source.addEventListener('click',e=>{e.stopPropagation();openLightbox(photo.idx);openSidePanel(photo);});
-  card.append(source);
+  card.insertBefore(source,name);
   updateCaption(card,photo);
   card.addEventListener('click', () => openLightbox(photo.idx));
   return card;
@@ -3390,10 +3455,8 @@ function openLightbox(idx) {
   lbPhoto.alt = photo.name.split('/').pop();
   crBadge.className = `cr ${photo.state}`;
   const mode=presentationFor(photo);
-  const captionBtn=document.querySelector('#lb-caption-source');
-  lightbox.classList.toggle('caption-layout',mode==='caption');
-  captionBtn.hidden=mode!=='caption';
-  captionBtn.textContent=tr('Source : ')+sourceLabel(photo)+'  ›';
+  lightbox.classList.toggle('caption-layout',mode==='caption'||mode==='origin-caption');
+  updateLargeCaption(photo);
   closeBottomSheet();
   hideTapReveal();
   crBadge.className=`cr ${photo.state}`;
@@ -3436,10 +3499,8 @@ function openLightbox(idx) {
       if (!sidePanel.hidden) refreshSidePanel(photo);
       if (credentials.open) fillDetails(photo); // rafraîchir le panneau déjà ouvert
       renderCard(photo);
-      if (presentationFor(photo)==='caption') {
-        document.querySelector('#lb-caption-source').textContent=tr('Source : ')+sourceLabel(photo)+'  ›';
-        syncLargeCaptionWidth();
-      }
+      updateLargeCaption(photo);
+      syncLargeCaptionWidth();
       updateCount();
     }
   });

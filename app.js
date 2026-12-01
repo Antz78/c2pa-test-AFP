@@ -2889,9 +2889,8 @@ function renderOriginCaption(el,photo) {
   const word=document.createElement('span');word.className='legend-word';
   if(kind==='capture'){
     svg.innerHTML='<path d="M5 8h3l2-3h4l2 3h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="14" r="3.3"/>';
-    const cam=document.createElement('span');cam.className='legend-cam';cam.textContent='CAM';
-    const shot=document.createElement('span');shot.className='legend-shot';shot.textContent='Shot';
-    word.append(cam,shot);
+    const label=document.createElement('span');label.className='legend-shot';label.textContent='Photo';
+    word.append(label);
   }else if(isAi){
     svg.innerHTML='<path d="M10 3c0 5-2 7-7 7 5 0 7 2 7 7 0-5 2-7 7-7-5 0-7-2-7-7Z M19 2v6 M16 5h6 M19 15v6 M16 18h6"/>';
     word.textContent='AI';

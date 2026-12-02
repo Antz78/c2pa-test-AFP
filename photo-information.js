@@ -94,12 +94,12 @@ export function buildPhotoInformation(photo,{field,section,readerFold,active,
   cameraFromProvenance,language='fr'}){
   const fr=language!=='en',values=metadataFields(photo,{active,cameraFromProvenance});
   const labels=fr
-    ?[['Auteur / photographe','author'],['Lieu','location'],['Date de prise de vue','date'],
+    ?[['Légende','caption'],['Auteur / photographe','author'],['Lieu','location'],['Date de prise de vue','date'],
       ['Source','source'],['Crédit','credit'],['Appareil','camera'],
-      ['Coordonnées GPS','gps'],['Légende','caption']]
-    :[['Author / photographer','author'],['Location','location'],['Capture date','date'],
+      ['Coordonnées GPS','gps']]
+    :[['Caption','caption'],['Author / photographer','author'],['Location','location'],['Capture date','date'],
       ['Source','source'],['Credit','credit'],['Camera','camera'],
-      ['GPS coordinates','gps'],['Caption','caption']];
+      ['GPS coordinates','gps']];
   const rows=labels.map(([label,key])=>{
     const item=values[key];
     return field(label,item.value,'neutral',item.origin
